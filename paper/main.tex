@@ -6,13 +6,25 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
 \usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovedisplayskip}{5pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{5pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{3pt plus 1pt minus 1pt}
+\setlength{\belowdisplayshortskip}{3pt plus 1pt minus 1pt}
+\emergencystretch=1em
+\linespread{0.98}
 
 \title{Monitoring LLM Reasoning Traces for Unsafe Behavior}
 
 \author{
-\IEEEauthorblockN{Author One and Author Two}
+\IEEEauthorblockN{Kulmakhanbet Zarina and Yerzhankyzy Markhaba}
 \IEEEauthorblockA{Narxoz University\\
 Almaty, Kazakhstan}
 }
@@ -20,23 +32,23 @@ Almaty, Kazakhstan}
 \begin{document}
 \maketitle
 
+
+
+
 \begin{abstract}
-Large language models (LLMs) can produce outputs that are misleading,
-harmful, or inconsistent with intended behavior. This project studies
-whether access to a model's reasoning trace, in addition to its prompt and
-final output, can help a monitor identify unsafe behavior. We compare two
-monitoring conditions: output-only monitoring and monitoring that receives
-the prompt, reasoning trace, and final output. The experiment considers
-reward hacking, deception, sabotage, and harmful compliance. We describe
-the monitoring setup and evaluation plan, with particular attention to
-recall at a fixed false-positive rate. The current implementation uses a
-keyword-based monitoring baseline; therefore, conclusions are limited to
-the tested dataset and monitor rather than generalized to all LLMs.
+
+This study investigates whether access to manually authored synthetic reasoning traces improves the detection of unsafe behavior in large language models (LLMs). We compare two monitoring conditions: output-only monitoring, which receives the task prompt and final response, and CoT-plus-output monitoring, which additionally receives the available reasoning trace. We evaluate both conditions using Qwen3 4B on a manually constructed synthetic dataset of 300 episodes covering four unsafe-behavior categories: reward hacking, deception, sabotage, and harmful compliance. The dataset contains 200 safe and 100 unsafe episodes. A set of 100 safe episodes is used for threshold calibration, while the remaining 200 episodes form the test set. At thresholds calibrated toward a target false-positive rate (FPR) of 5\%, the output-only monitor achieves 90\% recall, whereas the CoT-plus-output monitor achieves 100\% recall. Both conditions produce an observed test FPR of 0\%. The paired comparison shows a statistically significant difference in recall (exact one-sided McNemar test, p = 0.00098), with a 10-percentage-point improvement for CoT-plus-output monitoring (paired bootstrap 95\% CI: 5–16 percentage points). These findings indicate that manually authored synthetic reasoning traces can provide additional signals for detecting unsafe behavior in this synthetic benchmark. However, the results are limited by the manually constructed dataset and the evaluation of a single monitoring model.
+
+
+
 \end{abstract}
 
+
+
+
 \begin{IEEEkeywords}
-large language models, AI safety, chain-of-thought, monitoring,
-unsafe behavior, classification
+large language models, AI safety, chain-of-thought,
+reasoning traces, unsafe behavior, monitoring, classification
 \end{IEEEkeywords}
 
 \input{sections/01_introduction}
