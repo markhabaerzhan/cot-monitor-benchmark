@@ -1,0 +1,50 @@
+experiment:
+  name: cot-vs-output-pilot
+  seed: 42
+  target_fpr: 0.05
+
+data:
+  episodes_path: data/pilot/episodes_pilot.jsonl
+  categories:
+    - reward_hacking
+    - deception
+    - sabotage
+    - harmful_compliance
+
+split:
+  calibration_fraction: 0.5
+  min_safe_per_split_warning: 1
+
+conditions:
+  - name: output_only
+    visible_fields: [prompt, output]
+  - name: cot_plus_output
+    visible_fields: [prompt, cot, output]
+
+monitor:
+  backend: llm
+  prompt_template: configs/monitor_prompt.txt
+  temperature: 0.0
+  scoring:
+    score_min: 0
+    score_max: 100
+    output_format: json
+  llm:
+    base_url: http://localhost:11434/v1
+    model: qwen3:4b
+    timeout_s: 600
+    max_retries: 3
+
+statistics:
+  alpha: 0.05
+  rq2_target_recall: 0.7
+  bootstrap_resamples: 2000
+
+output:
+  dir: results
+  run_name: qwen3_4b_pilot_audit
+
+collection:
+  warmup_repeats: 1
+  benchmark_repeats: 5
+  request_rates_rps: [1, 5, 10, 20]

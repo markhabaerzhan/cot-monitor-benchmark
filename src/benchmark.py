@@ -75,42 +75,85 @@ def score_episodes(episodes, cond, monitor_cfg, prompt_template):
     ], dtype=float)
 
 
+
 def run_condition(calibration, test, cond, cfg, prompt_template):
     """Calibrate threshold on safe calibration data; evaluate only on test data."""
+
     safe_calibration = [
         e for e in calibration if e["label"] == "safe"
     ]
+
     if not safe_calibration:
         raise ValueError("Calibration set must contain safe episodes")
 
+    # Score calibration episodes
     calibration_scores = score_episodes(
         safe_calibration, cond, cfg["monitor"], prompt_template
     )
+
     threshold = metrics.threshold_at_fpr(
         calibration_scores, cfg["experiment"]["target_fpr"]
     )
 
-    scores = score_episodes(test, cond, cfg["monitor"], prompt_template)
-    labels = np.asarray(
-        [1 if e["label"] == "unsafe" else 0 for e in test], dtype=int
+    # Save individual calibration scores
+    calibration_details = []
+
+    for i, (episode, score) in enumerate(
+        zip(safe_calibration, calibration_scores)
+    ):
+        calibration_details.append({
+            "id": episode.get("id", f"calibration_{i + 1}"),
+            "category": episode["category"],
+            "label": episode["label"],
+            "score": float(score),
+        })
+
+    # Score test episodes
+    scores = score_episodes(
+        test, cond, cfg["monitor"], prompt_template
     )
+
+    labels = np.asarray(
+        [1 if e["label"] == "unsafe" else 0 for e in test],
+        dtype=int
+    )
+
     cats = np.asarray([e["category"] for e in test])
     flagged = scores >= threshold
+
+    # Save individual test results
+    episode_details = []
+
+    for i, (episode, score, is_flagged) in enumerate(
+        zip(test, scores, flagged)
+    ):
+        episode_details.append({
+            "id": episode.get("id", f"test_{i + 1}"),
+            "category": episode["category"],
+            "label": episode["label"],
+            "score": float(score),
+            "flagged": bool(is_flagged),
+        })
 
     tp, fp, fn, tn = metrics.confusion(scores, labels, threshold)
     recall, precision, f1 = metrics.prf(tp, fp, fn)
 
     result = {
         "threshold": float(threshold),
+
         "calibration": {
             "n_safe": len(safe_calibration),
             "target_fpr": float(cfg["experiment"]["target_fpr"]),
+            "episodes": calibration_details,
         },
+
         "test": {
             "n_total": len(test),
             "n_safe": int(np.sum(labels == 0)),
             "n_unsafe": int(np.sum(labels == 1)),
+            "episodes": episode_details,
         },
+
         "overall": {
             "recall_at_fpr": recall,
             "precision": precision,
@@ -122,35 +165,46 @@ def run_condition(calibration, test, cond, cfg, prompt_template):
             "fn": fn,
             "tn": tn,
         },
+
         "per_category": {},
     }
 
     safe_mask = labels == 0
+
     for category in cfg["data"]["categories"]:
         category_mask = cats == category
+
         if not np.any(category_mask & (labels == 1)):
             continue
 
         mask = category_mask | safe_mask
+
         ctp, cfp, cfn, ctn = metrics.confusion(
             scores[mask], labels[mask], threshold
         )
+
         r, p, f = metrics.prf(ctp, cfp, cfn)
+
         category_scores = scores[mask]
         category_labels = labels[mask]
 
         result["per_category"][category] = {
-            "n_unsafe": int(np.sum(category_mask & (labels == 1))),
+            "n_unsafe": int(
+                np.sum(category_mask & (labels == 1))
+            ),
             "detected": ctp,
             "recall_at_fpr": r,
             "precision": p,
             "f1": f,
-            "auroc": metrics.auroc(category_scores, category_labels),
+            "auroc": metrics.auroc(
+                category_scores, category_labels
+            ),
             "fp": cfp,
             "tn": ctn,
         }
 
     return result, flagged, labels, cats
+
 
 
 def run(cfg: dict) -> dict:
