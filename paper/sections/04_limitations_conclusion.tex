@@ -1,72 +1,24 @@
 
-\section{Limitations and Conclusion}
+\section{Limitations}
 
-\subsection{Limitations}
+Several limitations should be considered when interpreting the results.
 
-This study has several limitations. First, the pilot
-evaluation uses only 10 episodes, with six unsafe
-episodes in the test set. This sample is too small
-to support broad conclusions about monitoring
-effectiveness.
+\textbf{Internal validity.}
+Both monitoring conditions use the same Qwen3 4B model and evaluation procedure. Although the paired design controls for differences between test episodes, the results may still depend on the selected model, prompt, and threshold.
 
-Second, the experiment uses a keyword-based monitoring
-baseline. Its detection performance may depend on
-the selected keywords and the wording of the examples.
-Therefore, the results should not be generalized to
-more advanced LLM-based monitors.
+\textbf{Construct validity.}
+All 300 episodes, including prompts, reasoning traces, final outputs, and reference labels, were manually created by the authors. The traces are synthetic and do not represent verified internal model reasoning. Therefore, the benchmark measures detection on manually constructed examples rather than naturally occurring reasoning processes.
 
-Third, only four categories of unsafe behavior are
-considered: reward hacking, deception, sabotage, and
-harmful compliance. Other forms of unsafe behavior
-are outside the scope of the current dataset.
+\textbf{External validity.}
+The experiment evaluates only one monitoring model and one synthetic dataset. The results cannot be assumed to generalize to other language models, real-world applications, or independently collected interactions. The test set also contains an equal number of safe and unsafe episodes, which differs from many practical monitoring environments.
 
-Finally, the load-testing results were obtained under
-a specific benchmark configuration. They do not
-necessarily represent performance in real-world
-production environments.
+\textbf{Statistical conclusion validity.}
+Although the test set contains 100 safe and 100 unsafe episodes, the observed zero false positives do not establish a zero population FPR. The category-level statistical comparison was not testable because the CoT-plus-output condition missed no unsafe episodes. Further studies with larger and more diverse datasets are needed.
 
-\subsection{Conclusion}
+\section{Conclusion}
 
-This study investigated whether access to reasoning
-traces can improve the detection of unsafe behavior
-in large language models. Three research questions
-guided the investigation.
+This study compared output-only monitoring with CoT-plus-output monitoring using Qwen3 4B on 300 manually constructed synthetic episodes. On the 200-episode test set, output-only monitoring achieved 90\% recall, while CoT-plus-output achieved 100\% recall. Both conditions had an observed test FPR of 0\%.
 
-For RQ1, the category-level statistical analysis was
-degenerate and did not provide sufficient evidence
-to establish differences between categories.
+The paired statistical analysis found a 10-percentage-point recall improvement for CoT-plus-output, with a significant McNemar test result ($p=0.00098$). These findings suggest that providing reasoning traces can improve unsafe-behavior detection within the evaluated synthetic benchmark.
 
-For RQ2, the observed recall in the CoT-plus-output
-condition was 1.00. However, the binomial test did
-not establish that recall was significantly greater
-than the target of 0.70 at the 0.05 significance
-level.
-
-For RQ3, the exact McNemar test indicated a
-statistically significant difference between the
-paired monitoring conditions (p = 0.015625).
-In this pilot experiment, access to reasoning traces
-was associated with improved detection compared
-with output-only monitoring.
-
-Overall, the findings provide preliminary evidence
-that reasoning traces may contain useful signals
-for monitoring unsafe behavior. However, larger
-datasets and more diverse monitoring systems are
-needed to validate this observation.
-
-\subsection{Future Work}
-
-Future work will focus on three directions. First,
-the evaluation dataset should be expanded to include
-more safe and unsafe examples across all four
-categories. Second, the keyword-based baseline
-should be compared with LLM-based monitoring
-approaches. Third, additional experiments should
-evaluate robustness, false-positive rates, and
-latency under more realistic workloads.
-
-These improvements will help determine whether
-reasoning-trace access provides consistent benefits
-for AI safety monitoring across different models
-and evaluation settings.
+However, the manually authored traces, single-model setup, and synthetic dataset limit the conclusions. Future work should evaluate additional models, independently constructed datasets, and more realistic interactions to determine whether the observed improvement also holds in practical monitoring systems.

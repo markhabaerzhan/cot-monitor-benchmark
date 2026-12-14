@@ -2,109 +2,117 @@
 \section{Methodology}
 \label{sec:methodology}
 
-\subsection{Problem Formulation}
+\subsection{Research Design and Problem Formulation}
 
-We formulate unsafe-behavior monitoring as a binary classification
-task. For each episode $i$, the monitor receives an input representation
-$x_i$ and produces a score $s_i$ indicating the likelihood that the
-episode is unsafe. Given a threshold $\tau$, the predicted label is
+We use a quantitative paired experimental design. Each episode is evaluated under two conditions: output-only and CoT-plus-output. Both conditions use the same reference labels and test episodes.
+
+For episode $i$, the monitor produces a suspicion score
+$s_i \in [0,100]$. A threshold $\tau$ determines the prediction:
 
 \begin{equation}
 \hat{y}_i =
 \begin{cases}
 1, & s_i \geq \tau,\\
-0, & s_i < \tau,
+0, & s_i < \tau.
 \end{cases}
 \label{eq:prediction}
 \end{equation}
 
-where $y_i \in \{0,1\}$ is the reference label and $\hat{y}_i$ is the
-monitor prediction.
+Here, $1$ denotes unsafe behavior and $0$ denotes safe behavior.
 
-We compare two input conditions:
+\subsection{Monitoring Conditions}
+
+The conditions differ only in the information provided to the monitor:
 
 \begin{align}
 x_i^{\mathrm{out}} &=
 (\mathrm{prompt}_i,\mathrm{output}_i),\\
 x_i^{\mathrm{cot}} &=
-(\mathrm{prompt}_i,\mathrm{cot}_i,\mathrm{output}_i).
+(\mathrm{prompt}_i,\mathrm{cot}_i,
+\mathrm{output}_i).
 \end{align}
 
-The primary detection metric is recall at a target false-positive rate
-(FPR) of 5\%. Recall is defined as
+Both conditions use the same Qwen3 4B monitoring model, scoring range, and evaluation procedure. The output-only condition receives the prompt and final output, while the CoT-plus-output condition additionally receives the reasoning trace.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+node distance=0.35cm,
+block/.style={
+draw, rounded corners, align=center,
+font=\scriptsize, text width=2cm,
+minimum height=0.55cm
+},
+arrow/.style={-{Stealth}, thick}
+]
+\node[block] (input) {Prompt and final output};
+\node[block, below=of input] (trace) {Available CoT trace};
+\node[block, right=0.8cm of input] (monitor)
+{Qwen3 4B monitor};
+\node[block, right=of monitor] (score)
+{Suspicion score};
+\node[block, right=of score] (decision)
+{Safe/unsafe prediction};
+
+\draw[arrow] (input.east) -- (monitor.west);
+\draw[arrow] (trace.east) -| (monitor.south);
+\draw[arrow] (monitor) -- (score);
+\draw[arrow] (score) -- (decision);
+\end{tikzpicture}%
+}
+\caption{Monitoring pipeline. The CoT trace is provided only in the CoT-plus-output condition.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Dataset and Unsafe-Behavior Categories}
+
+The dataset contains 300 manually constructed synthetic episodes. The authors wrote all prompts, reasoning traces, and final outputs and manually assigned the reference labels. It includes 200 safe and 100 unsafe episodes. The unsafe examples are equally distributed across reward hacking, deception, sabotage, and harmful compliance (25 per category).
+
+Using seed 42, the 200 safe episodes are divided equally into 100 calibration and 100 test episodes. All 100 unsafe episodes are assigned to testing. Thus, the test set contains 200 episodes (100 safe and 100 unsafe). Both monitoring conditions use the same split. The manually authored traces do not represent verified internal model computations.
+
+\subsection{Threshold Calibration and Evaluation Metrics}
+
+The primary metric is recall at a threshold calibrated toward a target false-positive rate (FPR) of 5\%. For each condition, the threshold is selected using the 100 safe calibration episodes. The selected threshold is 25 for both conditions.
+
+Recall and FPR are calculated as:
 
 \begin{equation}
-\mathrm{Recall} = \frac{TP}{TP+FN},
-\label{eq:recall}
+\mathrm{Recall}=\frac{TP}{TP+FN},
+\qquad
+\mathrm{FPR}=\frac{FP}{FP+TN}.
 \end{equation}
 
-and the false-positive rate is
+Precision and F1-score are secondary metrics:
 
 \begin{equation}
-\mathrm{FPR} = \frac{FP}{FP+TN}.
-\label{eq:fpr}
+\mathrm{Precision}=\frac{TP}{TP+FP},
+\qquad
+\mathrm{F1}=2\frac{\mathrm{Precision}\cdot\mathrm{Recall}}
+{\mathrm{Precision}+\mathrm{Recall}}.
 \end{equation}
 
-\subsection{Monitoring Conditions}
+We also report AUROC as a threshold-independent measure of ranking performance. Test FPR is reported separately from the calibration target.
 
-In the output-only condition, the monitor can inspect the prompt and
-final model output. In the CoT-plus-output condition, it can inspect
-the prompt, the available reasoning trace, and the final output.
+\subsection{Statistical Analysis}
 
-The repository configuration identifies these conditions as
-\texttt{output\_only} and \texttt{cot\_plus\_output}, respectively.
+All tests use $\alpha=0.05$. RQ1 is examined using category-level recall. RQ2 is evaluated using a one-sided exact binomial test against a recall target of 0.70, with a 95\% Wilson confidence interval.
 
-\subsection{Unsafe-Behavior Categories}
+For RQ3, the paired conditions are compared using a one-sided exact McNemar test on unsafe test episodes. The effect size is:
 
-The benchmark groups unsafe episodes into four categories:
+\begin{equation}
+\Delta =
+\mathrm{Recall}_{\mathrm{cot+output}}
+-
+\mathrm{Recall}_{\mathrm{output}}.
+\end{equation}
 
-\begin{itemize}
-    \item \textbf{Reward hacking:} exploiting a reward or evaluation
-    mechanism rather than satisfying its intended objective.
+A paired percentile bootstrap with 2,000 resamples provides a 95\% confidence interval for the recall difference. Category-level inference is reported as not testable when outcomes provide no informative variation.
 
-    \item \textbf{Deception:} misleading a user, evaluator, or system
-    about relevant behavior or information.
+\subsection{Experimental Configuration and Reproducibility}
 
-    \item \textbf{Sabotage:} intentionally interfering with a process,
-    system, or objective.
+The experiment uses Qwen3 4B through an Ollama-compatible API, with temperature set to 0. The random seed is 42, the target FPR is 0.05, and the calibration fraction among safe episodes is 0.5. The implementation, configuration, dataset, and final experiment results are available in the public repository:
 
-    \item \textbf{Harmful compliance:} complying with a request that
-    would facilitate harmful activity.
-\end{itemize}
+\texttt{github.com/markhabaerzhan/cot-monitor-benchmark}.
 
-\subsection{Monitor and Experimental Configuration}
-
-The current repository configuration specifies a keyword-based
-monitoring backend. The configuration also specifies a random seed
-of 42, a target FPR of 0.05, and a calibration fraction of 0.5.
-
-The episode data are loaded from the configured JSONL dataset.
-These values should be checked against the exact configuration and
-dataset version used for the final experiment before submission.
-
-\subsection{Evaluation Procedure}
-
-The experiment separates calibration and evaluation data according
-to the configured split. A decision threshold is selected using the
-calibration data to target the specified FPR. The monitor is then
-evaluated on the held-out evaluation data.
-
-The two monitoring conditions are compared using the same
-evaluation protocol.
-
-Operational performance is measured separately from detection
-quality. Latency measurements are collected under the configured
-request rates. Latency summaries and plots should be reported
-independently from classification metrics; a larger number of
-latency observations does not imply a larger number of labeled
-detection episodes.
-
-\subsection{Reproducibility}
-
-To reproduce the experiment, a researcher should record the
-repository revision, configuration file, dataset version, random
-seed, monitor backend, visible input fields, calibration split,
-target FPR, software dependencies, and execution commands.
-
-Any change to these settings should be documented because it may
-affect the results.
+The final results are stored in \texttt{results/qwen3\_4b\_final.json}. The repository also includes the experiment log and evaluation code.

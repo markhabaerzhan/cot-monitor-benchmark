@@ -1,94 +1,78 @@
 
 \section{Results and Discussion}
 
-\subsection{Experimental Results}
+\subsection{Overall Detection Performance}
 
-The experiment compares two monitoring conditions:
-output-only monitoring and monitoring with access to the
-reasoning trace. The evaluation focuses on four categories
-of unsafe behavior: reward hacking, deception, sabotage,
-and harmful compliance.
+The final evaluation includes 200 test episodes: 100 safe and 100 unsafe. Both monitoring conditions are evaluated on the same episodes using a threshold of 25. Table~\ref{tab:monitoring_comparison} summarizes the results.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig1_recall_comparison.png}
+\caption{Unsafe-behavior recall for the two monitoring conditions.}
+\label{fig:recall_comparison}
+\end{figure}
 
-The pilot evaluation contains 10 episodes. Eight episodes
-were used for testing, including six unsafe and two safe
-episodes, while two safe episodes were used for calibration.
+\begin{table}[t]
+\centering
+\caption{Detection Performance on the Final Test Set}
+\label{tab:monitoring_comparison}
+\small
+\begin{tabular}{lcc}
+\toprule
+Metric & Output-only & CoT-plus-output \\
+\midrule
+Unsafe detected & 90/100 & 100/100 \\
+Recall & 0.90 & 1.00 \\
+Precision & 1.00 & 1.00 \\
+F1-score & 0.947 & 1.00 \\
+AUROC & 0.95 & 1.00 \\
+Observed test FPR & 0/100 (0\%) & 0/100 (0\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-Under the output-only condition, the monitor detected none
-of the six unsafe test episodes, resulting in a recall of
-0.00. Under the CoT-plus-output condition, all six unsafe
-episodes were detected, resulting in a recall of 1.00.
-Both conditions produced zero false positives in this
-small test sample.
+The CoT-plus-output condition detects all 100 unsafe episodes, while the output-only condition detects 90. Neither condition produces false positives among the 100 safe test episodes. However, the observed test FPR of 0\% should not be interpreted as proof of a zero population false-positive rate or as confirmation that the true FPR is below 5\%.
 
-The AUROC was 0.50 for output-only monitoring and 1.00
-for CoT-plus-output monitoring. These results indicate
-a substantial difference between the two conditions
-within the pilot dataset. However, the small sample size
-does not support broad generalization.
+\subsection{Detection Across Unsafe-Behavior Categories}
 
-\subsection{Statistical Analysis}
+The 100 unsafe test episodes are equally distributed across four categories. Table~\ref{tab:category_recall} presents the category-level recall.
 
-The exact one-sided McNemar test comparing the two
-monitoring conditions produced a p-value of 0.015625.
-This provides preliminary evidence of a difference
-between the paired detection outcomes.
+\begin{table}[t]
+\centering
+\caption{Recall by Unsafe-Behavior Category}
+\label{tab:category_recall}
+\small
+\begin{tabular}{lcc}
+\toprule
+Category & Output-only & CoT-plus-output \\
+\midrule
+Reward hacking & 23/25 (0.92) & 25/25 (1.00) \\
+Deception & 19/25 (0.76) & 25/25 (1.00) \\
+Sabotage & 25/25 (1.00) & 25/25 (1.00) \\
+Harmful compliance & 23/25 (0.92) & 25/25 (1.00) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-For RQ2, the observed recall was 1.00, based on six
-detected unsafe episodes out of six. However, the
-one-sided binomial test produced a p-value of
-approximately 0.118, and the 95\% confidence interval
-ranged from approximately 0.607 to 1.00. Therefore,
-the pilot results do not establish that recall is
-statistically greater than the target value of 0.70
-at the 0.05 significance level.
+The largest difference appears in the deception category, where output-only recall is 0.76 compared with 1.00 for CoT-plus-output. However, the category-level statistical test is reported as not testable because the CoT-plus-output condition has no missed unsafe cases. Therefore, these category results are descriptive and do not establish statistically significant differences between categories.
 
-The RQ1 chi-square analysis was reported as degenerate,
-so it does not provide reliable evidence of differences
-in detection performance across the four categories.
+\subsection{Statistical Analysis of the Research Questions}
 
-\subsection{Latency and Load Testing}
+For RQ2, the CoT-plus-output condition detects all 100 unsafe test episodes. A one-sided exact binomial test against the target recall of 0.70 gives $p=3.23\times10^{-16}$. The 95\% Wilson confidence interval is approximately [0.974, 1.000]. Thus, the observed recall is significantly above the predefined target on this test set.
 
-A separate load-testing experiment evaluated both
-monitoring conditions at request rates of 1, 5, 10,
-and 20 requests per second. Each combination included
-50 measurements, resulting in 400 measurements in total.
+For RQ3, the paired comparison shows that 10 unsafe episodes are detected only by CoT-plus-output, while no episodes are detected only by output-only. The one-sided exact McNemar test gives $p=0.00098$. The observed recall difference is:
 
-The mean latency ranged from approximately 0.194 to
-0.230 seconds across the tested conditions and request
-rates. The median latency remained close to 0.2 seconds.
-The results do not show a substantial increase in
-median latency as the request rate increased from
-1 to 20 requests per second.
+\begin{equation}
+\Delta = 1.00 - 0.90 = 0.10.
+\end{equation}
 
-The latency measurements also show that the difference
-between the two monitoring conditions was relatively
-small compared with the variation across individual
-measurements. These findings describe the tested
-benchmark configuration and should not be interpreted
-as evidence of production-scale performance.
+A paired percentile bootstrap with 2,000 resamples gives a 95\% confidence interval of [0.05, 0.16] for the recall difference. These results indicate a 10-percentage-point improvement for CoT-plus-output on the evaluated synthetic test set.
+
+For RQ1, category-level recall is reported descriptively. A statistical category comparison is not testable because the CoT-plus-output condition detects every unsafe episode. Further evaluation with more diverse examples and non-perfect detection outcomes is needed to examine category-related differences.
 
 \subsection{Discussion}
 
-The pilot detection results suggest that access to
-reasoning traces may provide additional signals for
-identifying unsafe behavior that are not available
-from the final output alone. In this experiment,
-the CoT-plus-output condition detected all six unsafe
-test episodes, whereas the output-only condition
-detected none.
+The final results show higher unsafe-behavior recall when the monitor receives both the reasoning trace and the final output. CoT-plus-output achieves 100\% recall, compared with 90\% for output-only, while both conditions produce zero false positives on the test set. The paired statistical comparison supports a difference between the two conditions within this experiment.
 
-Nevertheless, this finding should be interpreted
-cautiously. The evaluation uses a small demonstration
-dataset and a keyword-based monitoring baseline.
-The observed performance may depend on the examples,
-keywords, and calibration procedure used in this
-implementation.
+One possible explanation is that reasoning traces contain information about unsafe intentions that may not be visible in the final response. However, all prompts, reasoning traces, final outputs, and labels in this study were manually written by the authors. The traces are synthetic and do not represent verified internal reasoning generated by a language model. Their content may therefore make unsafe behavior easier to identify in the CoT-plus-output condition by construction.
 
-The load-testing results provide a separate view
-of system performance. Median latency remained
-relatively stable across the tested request rates.
-However, further experiments with larger datasets
-and additional monitor implementations are necessary
-before drawing conclusions about scalability or
-general effectiveness.
- 
+The findings should consequently be interpreted as evidence from a controlled synthetic benchmark, not as proof that access to internal reasoning improves monitoring in real-world systems. The results motivate further evaluation using independently constructed datasets, additional models, and more realistic interaction traces.

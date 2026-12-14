@@ -17,13 +17,15 @@ env/
 secrets*
 
 # Logs and run outputs (keep the folder, not the contents)
+# Logs and run outputs
 *.log
 logs/
 results/*
 !results/.gitkeep
 !results/sample_run.json
 !results/sample_run.log
-
+!results/qwen3_4b_final.json
+!results/qwen3_4b_final.log
 # Large / binary data and model weights (full data is NOT committed)
 data/full/
 data/raw/
