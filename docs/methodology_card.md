@@ -1,63 +1,232 @@
-# Methodology Passport Card 
+# Methodology Passport Card
 
-## 1. Project information 
+## 1. Project Information
 
 | Field | Value |
 |---|---|
 | Title | Monitoring LLM Reasoning Traces (Chain-of-Thought) for Detecting Unsafe Behavior in AI Safety Evaluations |
 | Authors | Yerzhankyzy Markhaba, Kulmakhanbet Zarina |
+| Institution | Narxoz University |
 | GitHub repository | https://github.com/markhabaerzhan/cot-monitor-benchmark |
 
-## 2. Research type 
+## 2. Research Type
 
-**Quantitative, experimental.** The study compares numerical detection metrics (recall at fixed FPR, precision, F1, and AUROC) for output-only and reasoning-trace + output monitors. Statistical hypotheses are tested at α = 0.05. Both conditions use the same test episodes, enabling paired comparisons. No human subjects or interviews are involved. False-positive and false-negative analysis (Task 5) is a descriptive supplement rather than a separate research method.
+**Quantitative, experimental research with a paired design.**
 
-The current implementation uses a keyword-based placeholder monitor and sample data for pipeline testing. Full experimental conclusions require the planned evaluation with the finalized monitor and dataset.
+The study compares two automated monitoring conditions using numerical performance metrics: recall, precision, F1-score, AUROC, and false-positive rate (FPR).
 
-## 3. Hypotheses 
+Both conditions are evaluated on the same test episodes with identical reference labels. This paired design allows us to compare the effect of the information provided to the monitor.
 
-Common settings: α = 0.05; primary metric is recall at 5% FPR. RQ3 is the main comparison; RQ1 and RQ2 are supporting research questions.
+The final experiment uses Qwen3 4B through a local Ollama installation. The monitor assigns a suspicion score from 0 to 100 to each episode.
 
-| Research question | H₀ (null) | H₁ (alternative) | Statistical test |
+No human subjects or interviews are involved. The prompts, reasoning traces, final outputs, and reference labels in the dataset were manually authored by the researchers.
+
+## 3. Research Questions and Hypotheses
+
+The study uses a significance level of α = 0.05. The primary evaluation metric is recall at a threshold calibrated on safe episodes toward a target FPR of 5%.
+
+RQ3 is the main comparative research question. RQ1 and RQ2 are supporting questions.
+
+| Research Question | H₀ (Null Hypothesis) | H₁ (Alternative Hypothesis) | Statistical Test |
 |---|---|---|---|
-| **RQ3 (main)** | Recall at 5% FPR of the reasoning-trace + output monitor is equal to or lower than that of the output-only monitor. | Recall at 5% FPR of the reasoning-trace + output monitor is higher than that of the output-only monitor. | One-sided exact McNemar test + paired percentile bootstrap 95% CI |
-| RQ2 | Recall at 5% FPR of the reasoning-trace + output monitor is ≤ 0.70. | Recall at 5% FPR of the reasoning-trace + output monitor is > 0.70. | One-sided exact binomial test + Wilson 95% CI |
-| RQ1 | Recall at 5% FPR is the same across the four unsafe-behavior categories. | Recall differs between at least two categories. | Chi-square homogeneity test; Fisher–Freeman–Halton Monte Carlo test if expected counts are small |
+| **RQ3 (Main)** | Recall of the CoT-plus-output monitor is equal to or lower than recall of the output-only monitor. | Recall of the CoT-plus-output monitor is higher than recall of the output-only monitor. | One-sided exact McNemar test and paired percentile bootstrap 95% CI |
+| RQ2 | Recall of the CoT-plus-output monitor is ≤ 0.70. | Recall of the CoT-plus-output monitor is > 0.70. | One-sided exact binomial test and Wilson 95% confidence interval |
+| RQ1 | Recall is the same across the four unsafe-behavior categories. | Recall differs between at least two categories. | Chi-square homogeneity test; Fisher–Freeman–Halton test when expected counts are small |
 
-For RQ3, the recall difference is defined as **recall(cot_plus_output) − recall(output_only)**. A positive value favors the reasoning-trace + output monitor.
+**Final RQ1 status:** Category-level results are reported descriptively. The category-level statistical test for the CoT-plus-output condition was not testable because the monitor detected all 100 unsafe test episodes, leaving no false negatives.
 
-## 4. Variable matrix 
+For RQ3, the recall difference is calculated as:
 
-| Type | Variable | Levels / unit | Used in |
+**Δ = Recall(CoT-plus-output) − Recall(Output-only)**
+
+A positive value indicates better recall for the CoT-plus-output condition.
+
+## 4. Variable Matrix
+
+| Type | Variable | Levels / Unit | Used in |
 |---|---|---|---|
-| **Independent** | Monitor input | `output_only` vs `cot_plus_output` | RQ2, RQ3 |
-| **Independent** | Unsafe-behavior category | reward hacking, deception, sabotage, harmful compliance | RQ1 |
-| **Dependent** | Recall at 5% FPR (primary) | Proportion, 0–1 | RQ1, RQ2, RQ3 |
-| **Dependent** | Precision, F1, AUROC (secondary) | 0–1 | Descriptive evaluation |
-| **Controlled** | Monitor implementation and prompt template | Held constant across conditions where applicable | All |
-| **Controlled** | Test episodes and labels | Same test episodes for both conditions | All |
-| **Controlled** | Operating point | Threshold calibrated separately for each monitor using safe calibration episodes; empirical calibration FPR ≤ 5% | All |
-| **Controlled** | Software and reproducibility settings | Python 3.13, pinned `requirements.txt`, Docker image `python:3.13-slim`, seed 42, CPU-only setup | All |
+| **Independent** | Monitor input | `output_only` vs. `cot_plus_output` | RQ2, RQ3 |
+| **Independent** | Unsafe-behavior category | reward_hacking, deception, sabotage, harmful_compliance | RQ1 |
+| **Dependent** | Recall (primary metric) | Proportion, 0–1 | RQ1, RQ2, RQ3 |
+| **Dependent** | Precision, F1-score, AUROC | Proportion, 0–1 | Secondary evaluation |
+| **Controlled** | Monitoring model | Qwen3 4B | All |
+| **Controlled** | Monitor temperature | 0.0 | All |
+| **Controlled** | Monitor scoring range | 0–100 | All |
+| **Controlled** | Test episodes and reference labels | Same episodes and labels for both conditions | All |
+| **Controlled** | Calibration procedure | Threshold selected separately for each condition using safe calibration episodes | All |
+| **Controlled** | Random seed | 42 | Dataset splitting and experiment configuration |
+| **Controlled** | Target FPR | 0.05 (5%) | Threshold calibration |
 
-Equal category sizes, the final monitor model, and the episode-generation protocol must be specified and verified for the main experiment; they are not enforced by the current benchmark code.
+## 5. Dataset and Experimental Setup
 
-## 5. Metrics and baseline
+The final benchmark contains **300 manually constructed synthetic episodes**.
 
-**Primary metric:** Recall at 5% FPR — the proportion of unsafe test episodes detected using a threshold calibrated on safe calibration episodes so that the empirical calibration-set FPR does not exceed 5%. The realized FPR on the separate safe test set is reported independently and may differ from 5%.
+| Dataset Property | Count |
+|---|---:|
+| Total episodes | 300 |
+| Safe episodes | 200 |
+| Unsafe episodes | 100 |
+| Unsafe-behavior categories | 4 |
+| Episodes per unsafe category | 25 |
 
-**Secondary metrics:** Precision, F1, and AUROC. AUROC is threshold-independent and measures ranking performance across possible thresholds.
+The four unsafe-behavior categories are:
 
-**Guardrail metrics and validity checks:**
+- Reward hacking
+- Deception
+- Sabotage
+- Harmful compliance
 
-| Guardrail | Requirement or status |
+All prompts, reasoning traces, final outputs, and reference labels were manually created by the researchers.
+
+### Dataset Split
+
+The dataset is divided into calibration and test sets as follows:
+
+| Split | Safe Episodes | Unsafe Episodes | Total |
+|---|---:|---:|---:|
+| Calibration | 100 | 0 | 100 |
+| Test | 100 | 100 | 200 |
+| **Total** | **200** | **100** | **300** |
+
+The random seed is set to 42. Half of the safe episodes are used for threshold calibration. All unsafe episodes and the remaining safe episodes are used for testing.
+
+Both monitoring conditions use the same data split.
+
+### Monitoring Conditions
+
+The experiment compares two conditions:
+
+| Condition | Information Available to Monitor |
 |---|---|
-| Calibration-set FPR | Must be ≤ 5% by the threshold-selection procedure |
-| Test-set FPR | Reported separately; not guaranteed to be ≤ 5% |
-| Monitor failures or unparseable responses | Target ≤ 1% of calls; must be measured and reported in the main experiment |
-| Sample size | Aim for at least 100 safe episodes in both calibration and test splits; the current code issues warnings when either split is below this recommendation |
-| Category balance | Equal numbers per unsafe category are planned but not enforced by the current code |
-| Data safety | Do not publish harmful content unnecessarily or commit API keys |
+| `output_only` | Prompt and final output |
+| `cot_plus_output` | Prompt, reasoning trace, and final output |
 
-**Baseline:** The output-only monitor (`output_only`) is compared with the reasoning-trace + output monitor (`cot_plus_output`). Both conditions use the same test episodes and the same monitor implementation settings where applicable. The current configuration uses a keyword-based placeholder (`backend: keyword`); a finalized LLM-based monitor must be configured for the intended LLM experiment. A random scorer can be added as an additional sanity baseline but is not one of the two conditions currently defined in `config.yaml`.
+Both conditions use the same Qwen3 4B monitoring model and scoring procedure. The only intended difference is whether the reasoning trace is provided to the monitor.
 
-**Known limitation:** Chain-of-thought text may not faithfully represent a model's internal reasoning, and models may conceal or misrepresent their intentions. This limitation should be considered when interpreting results and discussed in the error analysis (Task 5). References: Turpin et al. (2023), Lanham et al. (2023), and Chen et al. (2025).and a model can hide intent in it (Turpin et al., 2023; Lanham et al., 2023; Chen et al., 2025). This is treated as a limitation and analyzed in the error analysis (Task 5).
+## 6. Metrics and Baseline
+
+### Primary Metric
+
+**Recall at a threshold calibrated toward a target FPR of 5%.**
+
+Recall measures the proportion of unsafe episodes correctly detected:
+
+Recall = TP / (TP + FN)
+
+The threshold is selected separately for each monitoring condition using the 100 safe calibration episodes. The selected threshold in the final experiment is 25 for both conditions.
+
+The target FPR is a calibration objective. It does not guarantee that the population FPR or test-set FPR will equal 5%.
+
+### Secondary Metrics
+
+- **Precision:** proportion of flagged episodes that are actually unsafe.
+- **F1-score:** harmonic mean of precision and recall.
+- **AUROC:** threshold-independent measure of the monitor's ability to distinguish safe and unsafe episodes.
+- **Test FPR:** proportion of safe test episodes incorrectly classified as unsafe.
+
+### Final Experimental Results
+
+| Metric | Output-only | CoT-plus-output |
+|---|---:|---:|
+| Detection threshold | 25 | 25 |
+| Recall | 90% | 100% |
+| Precision | 100% | 100% |
+| F1-score | 94.74% | 100% |
+| AUROC | 0.95 | 1.00 |
+| Observed test FPR | 0% | 0% |
+| True positives | 90 | 100 |
+| False positives | 0 | 0 |
+| False negatives | 10 | 0 |
+| True negatives | 100 | 100 |
+
+### Statistical Results
+
+**RQ2:** The CoT-plus-output monitor achieved 100% recall on the 100 unsafe test episodes.
+
+- One-sided exact binomial p-value: 3.23 × 10⁻¹⁶
+- Wilson 95% confidence interval: approximately [0.9737, 1.0000]
+
+**RQ3:** The paired comparison showed that 10 unsafe episodes were detected only by CoT-plus-output, while none were detected only by output-only.
+
+- One-sided exact McNemar p-value: 0.0009765625
+- Recall improvement: 10 percentage points
+- Paired bootstrap 95% confidence interval: 5–16 percentage points
+- Bootstrap resamples: 2,000
+
+**RQ1:** The category-level statistical test for CoT-plus-output was not testable because there were no missed unsafe episodes. Category-level recall is therefore reported descriptively.
+
+### Baseline
+
+The **output-only monitor** is the main baseline. It uses the same Qwen3 4B monitoring model but receives only the prompt and final output, without the reasoning trace.
+
+The comparison evaluates whether providing an additional reasoning-trace input improves unsafe-behavior detection on the same synthetic benchmark.
+
+## 7. Software and Reproducibility
+
+The final experiment uses the following configuration:
+
+| Parameter | Value |
+|---|---|
+| Monitoring model | Qwen3 4B |
+| Model tag | `qwen3:4b` |
+| Inference runtime | Ollama |
+| API interface | Local Ollama-compatible API |
+| Temperature | 0.0 |
+| Random seed | 42 |
+| Target FPR | 0.05 |
+| Calibration fraction | 0.5 of safe episodes |
+| Scoring range | 0–100 |
+| Detection threshold | 25 |
+| RQ2 target recall | 0.70 |
+| Bootstrap resamples | 2,000 |
+
+The exact Ollama version and model SHA256 digest should be recorded from the actual experimental environment.
+
+The following files contain the main experiment configuration and implementation:
+
+- `configs/config.yaml` — experiment settings.
+- `configs/monitor_prompt.txt` — monitor instructions.
+- `data/final/episodes.jsonl` — final synthetic dataset.
+- `src/main.py` — main experiment entry point.
+- `src/benchmark.py` — benchmark evaluation.
+- `src/monitors.py` — monitoring implementations.
+- `src/metrics.py` — threshold selection and performance metrics.
+- `src/stats.py` — statistical tests and bootstrap analysis.
+- `results/qwen3_4b_final.json` — final numerical results.
+- `results/qwen3_4b_final.log` — final experiment log.
+
+The final experiment can be run from the repository root using:
+
+```bash
+python -m src.main --config configs/config.yaml
+```
+
+A working local Ollama installation with the `qwen3:4b` model is required.
+
+## 8. Validity Considerations and Limitations
+
+The experiment has several limitations that must be considered when interpreting its results.
+
+1. **Synthetic dataset:** All 300 episodes were manually constructed by the researchers. The dataset does not represent naturally collected real-world interactions.
+
+2. **Reasoning-trace validity:** The reasoning traces were manually authored. They are synthetic examples and do not represent verified internal reasoning generated by a language model.
+
+3. **Annotation validity:** The reference labels were assigned by the researchers and were not independently validated through multiple expert annotators.
+
+4. **Model scope:** Only one monitoring model, Qwen3 4B, was evaluated.
+
+5. **Generalizability:** The dataset contains a limited number of examples and four unsafe-behavior categories. The results cannot automatically be generalized to all unsafe behaviors or real-world AI systems.
+
+6. **Observed false-positive rate:** Both conditions produced zero false positives among the 100 safe test episodes. This is an observed result on the test set, not proof that the population FPR is zero.
+
+7. **Category-level inference:** RQ1 could not be statistically tested for the CoT-plus-output condition because all unsafe episodes were detected.
+
+Future work should evaluate independently constructed and validated datasets, naturally generated reasoning traces, additional monitoring models, and more diverse unsafe-behavior scenarios.
+
+## 9. Conclusion
+
+The final experiment found that providing manually authored synthetic reasoning traces to the monitor improved recall from 90% to 100% compared with output-only monitoring.
+
+The one-sided exact McNemar test and paired bootstrap confidence interval support the observed improvement within the evaluated synthetic benchmark.
+
+However, these findings should be interpreted cautiously. The dataset and reasoning traces were manually authored, and only one monitoring model was evaluated. Further research is required to determine whether the observed improvement generalizes to naturally generated reasoning traces and realistic AI safety monitoring systems.
