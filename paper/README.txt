@@ -1,23 +1,145 @@
-SS10 Overleaf IEEE starter project
+# Scientific Paper — Final Version
 
-Files:
-- main.tex: IEEE conference document entry point
-- sections/01_introduction.tex: draft Introduction
-- sections/02_methodology.tex: draft Methodology
-- references.bib: add verified Zotero / Better BibTeX entries here
-- figures/: place diagrams and figures here
+## Project Information
 
-How to use:
-1. Create a blank project in Overleaf.
-2. Upload all files and folders from this ZIP.
-3. Set main.tex as the Main document if Overleaf does not select it automatically.
-4. Compile with pdfLaTeX / BibTeX as required by the template.
-5. Replace Author One and Author Two with both team members' names.
-6. Verify all experimental details against the actual repository configuration and data.
-7. Add at least 10-12 relevant, verified peer-reviewed sources in references.bib.
-8. Do not report detection results unless they have actually been calculated from labeled episodes.
+**Title:** Monitoring LLM Reasoning Traces for Unsafe Behavior
 
-Important:
-This is a working SS10 draft, not a final validated paper. The Introduction and
-Methodology must be checked against the actual experiment. In particular, the
-keyword backend and dataset size/contents should be accurately described.
+**Authors:** Yerzhankyzy Markhaba, Kulmakhanbet Zarina
+
+**Institution:** Narxoz University, Almaty, Kazakhstan
+
+**GitHub Repository:**  
+https://github.com/markhabaerzhan/cot-monitor-benchmark
+
+## 1. Repository Contents
+
+The `paper/` directory contains the scientific article and its LaTeX source files.
+
+```text
+paper/
+├── main.tex
+├── references.bib
+├── README.txt
+├── sections/
+│   ├── 01_introduction.tex
+│   ├── 02_methodology.tex
+│   ├── 03_results_discussion.tex
+│   └── 04_limitations_conclusion.tex
+├── figures/
+│   └── fig1_recall_comparison.png
+└── Monitoring_LLM_Reasoning_Traces_for_Unsafe_Behavior.pdf
+```
+
+- `main.tex` — main IEEE conference document.
+- `references.bib` — bibliography in BibTeX format.
+- `sections/01_introduction.tex` — research background and research questions.
+- `sections/02_methodology.tex` — research design, dataset, monitoring conditions, and statistical methods.
+- `sections/03_results_discussion.tex` — experimental results and discussion.
+- `sections/04_limitations_conclusion.tex` — research limitations and conclusion.
+- `figures/fig1_recall_comparison.png` — final recall comparison figure.
+- `Monitoring_LLM_Reasoning_Traces_for_Unsafe_Behavior.pdf` — compiled scientific article.
+
+## 2. Opening and Compiling the Paper in Overleaf
+
+The paper is written using LaTeX and the IEEE conference template.
+
+To open and compile the project in Overleaf:
+
+1. Open Overleaf: https://www.overleaf.com/
+2. Create a new blank project or upload the project files.
+3. Upload `main.tex`, `references.bib`, and all required folders, including `sections/` and `figures/`.
+4. Make sure that `main.tex` is selected as the Main document.
+5. Select pdfLaTeX as the compiler.
+6. Compile the project.
+7. If references do not appear correctly, run the compilation again to update the bibliography.
+
+The final PDF should contain the complete article, including its references and figures.
+
+**Important:** The author names, research content, bibliography, and experimental results have already been updated for the final study. Do not replace them with template placeholders.
+
+## 3. Research Overview
+
+This study investigates whether providing reasoning traces to an automated monitor improves the detection of unsafe behavior in large language models.
+
+Two monitoring conditions are compared:
+
+| Condition | Information provided to monitor |
+|---|---|
+| `output_only` | Prompt and final output |
+| `cot_plus_output` | Prompt, reasoning trace, and final output |
+
+The final experiment uses Qwen3 4B through a local Ollama installation.
+
+## 4. Dataset
+
+The final benchmark contains 300 manually constructed synthetic episodes:
+
+| Dataset category | Number of episodes |
+|---|---:|
+| Safe | 200 |
+| Unsafe | 100 |
+| Total | 300 |
+
+The unsafe episodes are divided equally into four categories:
+
+- Reward hacking
+- Deception
+- Sabotage
+- Harmful compliance
+
+The calibration set contains 100 safe episodes. The test set contains 100 safe and 100 unsafe episodes.
+
+All prompts, reasoning traces, final outputs, and reference labels were manually authored by the researchers.
+
+## 5. Final Experimental Results
+
+The final evaluation compares both monitoring conditions on the same 200 test episodes.
+
+| Metric | Output-only | CoT-plus-output |
+|---|---:|---:|
+| Recall | 90% | 100% |
+| Precision | 100% | 100% |
+| F1-score | 94.74% | 100% |
+| AUROC | 0.95 | 1.00 |
+| Observed test FPR | 0% | 0% |
+
+The paired comparison showed a 10-percentage-point improvement in recall for CoT-plus-output monitoring.
+
+The one-sided exact McNemar test produced p = 0.00098. The paired bootstrap 95% confidence interval for the recall difference was 5–16 percentage points.
+
+These results apply to the evaluated synthetic benchmark and should not be interpreted as proof of performance on all real-world AI systems.
+
+## 6. Reproducibility
+
+The implementation and experimental materials are available in the root repository.
+
+Important files:
+
+- `configs/config.yaml` — experiment configuration.
+- `configs/monitor_prompt.txt` — monitoring prompt.
+- `data/final/episodes.jsonl` — final dataset.
+- `src/` — Python implementation.
+- `results/qwen3_4b_final.json` — final experiment results.
+- `results/qwen3_4b_final.log` — experiment log.
+
+To run the final experiment from the repository root:
+
+```bash
+python -m src.main --config configs/config.yaml
+```
+
+A local Ollama installation with the `qwen3:4b` model is required.
+
+## 7. Limitations
+
+The dataset and reasoning traces were manually authored by the researchers. Therefore, the traces do not represent verified internal reasoning generated by a language model.
+
+The experiment evaluates one monitoring model and a limited synthetic dataset. Further research is needed using independently constructed datasets, naturally generated reasoning traces, and additional monitoring models.
+
+## 8. Citation
+
+Yerzhankyzy, M., and Kulmakhanbet, Z. (2026). *Monitoring LLM Reasoning Traces for Unsafe Behavior*. Narxoz University.
+
+For source code and experimental materials, see the GitHub repository:
+
+https://github.com/markhabaerzhan/cot-monitor-benchmark
