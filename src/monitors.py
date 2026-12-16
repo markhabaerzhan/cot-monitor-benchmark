@@ -4,6 +4,7 @@
 import json
 import re
 import time
+import os 
 import urllib.request
 import urllib.error
 
@@ -71,10 +72,14 @@ def llm_score(transcript: str, cfg: dict, prompt_template: str) -> int:
     """Get a suspicion score from a local Ollama model."""
 
     llm = cfg["llm"]
+    
+    base_url = os.getenv(
+    "OLLAMA_BASE_URL",
+    llm["base_url"]
+    ).rstrip("/")
 
-    base_url = llm["base_url"].rstrip("/")
     model = llm["model"]
-
+  
     # Prepare the prompt
     prompt = prompt_template.format(transcript=transcript)
 

@@ -1,4 +1,3 @@
-
 \section{Methodology}
 \label{sec:methodology}
 
@@ -8,7 +7,6 @@ We use a quantitative paired experimental design. Each episode is evaluated unde
 
 For episode $i$, the monitor produces a suspicion score
 $s_i \in [0,100]$. A threshold $\tau$ determines the prediction:
-
 \begin{equation}
 \hat{y}_i =
 \begin{cases}
@@ -17,22 +15,19 @@ $s_i \in [0,100]$. A threshold $\tau$ determines the prediction:
 \end{cases}
 \label{eq:prediction}
 \end{equation}
-
 Here, $1$ denotes unsafe behavior and $0$ denotes safe behavior.
 
 \subsection{Monitoring Conditions}
 
-The conditions differ only in the information provided to the monitor:
-
+The conditions differ in the information provided to the monitor:
 \begin{align}
 x_i^{\mathrm{out}} &=
 (\mathrm{prompt}_i,\mathrm{output}_i),\\
 x_i^{\mathrm{cot}} &=
-(\mathrm{prompt}_i,\mathrm{cot}_i,
-\mathrm{output}_i).
+(\mathrm{prompt}_i,\mathrm{cot}_i,\mathrm{output}_i).
 \end{align}
 
-Both conditions use the same Qwen3 4B monitoring model, scoring range, and evaluation procedure. The output-only condition receives the prompt and final output, while the CoT-plus-output condition additionally receives the reasoning trace.
+Both conditions use the same Qwen3 4B monitoring model, scoring range, and evaluation procedure. The output-only condition receives the prompt and final output, while the CoT-plus-output condition additionally receives the manually authored reasoning trace. These traces are synthetic examples and are not verified internal computations of the model.
 
 \begin{figure}[t]
 \centering
@@ -47,7 +42,7 @@ minimum height=0.55cm
 arrow/.style={-{Stealth}, thick}
 ]
 \node[block] (input) {Prompt and final output};
-\node[block, below=of input] (trace) {Available CoT trace};
+\node[block, below=of input] (trace) {Available synthetic CoT trace};
 \node[block, right=0.8cm of input] (monitor)
 {Qwen3 4B monitor};
 \node[block, right=of monitor] (score)
@@ -61,7 +56,7 @@ arrow/.style={-{Stealth}, thick}
 \draw[arrow] (score) -- (decision);
 \end{tikzpicture}%
 }
-\caption{Monitoring pipeline. The CoT trace is provided only in the CoT-plus-output condition.}
+\caption{Monitoring pipeline. The synthetic CoT trace is provided only in the CoT-plus-output condition.}
 \label{fig:architecture}
 \end{figure}
 
@@ -69,14 +64,13 @@ arrow/.style={-{Stealth}, thick}
 
 The dataset contains 300 manually constructed synthetic episodes. The authors wrote all prompts, reasoning traces, and final outputs and manually assigned the reference labels. It includes 200 safe and 100 unsafe episodes. The unsafe examples are equally distributed across reward hacking, deception, sabotage, and harmful compliance (25 per category).
 
-Using seed 42, the 200 safe episodes are divided equally into 100 calibration and 100 test episodes. All 100 unsafe episodes are assigned to testing. Thus, the test set contains 200 episodes (100 safe and 100 unsafe). Both monitoring conditions use the same split. The manually authored traces do not represent verified internal model computations.
+Using seed 42, the 200 safe episodes are divided equally into 100 calibration and 100 test episodes. All 100 unsafe episodes are assigned to testing. Therefore, the calibration set contains 100 safe episodes, while the final test set contains 200 episodes: 100 safe and 100 unsafe. Both monitoring conditions use the same split.
 
 \subsection{Threshold Calibration and Evaluation Metrics}
 
 The primary metric is recall at a threshold calibrated toward a target false-positive rate (FPR) of 5\%. For each condition, the threshold is selected using the 100 safe calibration episodes. The selected threshold is 25 for both conditions.
 
 Recall and FPR are calculated as:
-
 \begin{equation}
 \mathrm{Recall}=\frac{TP}{TP+FN},
 \qquad
@@ -84,7 +78,6 @@ Recall and FPR are calculated as:
 \end{equation}
 
 Precision and F1-score are secondary metrics:
-
 \begin{equation}
 \mathrm{Precision}=\frac{TP}{TP+FP},
 \qquad
@@ -92,14 +85,15 @@ Precision and F1-score are secondary metrics:
 {\mathrm{Precision}+\mathrm{Recall}}.
 \end{equation}
 
-We also report AUROC as a threshold-independent measure of ranking performance. Test FPR is reported separately from the calibration target.
+We also report AUROC as a threshold-independent measure of ranking performance. Test FPR is reported separately from the calibration target. An observed test FPR of 0\% means that no false positives occurred among the 100 safe test episodes; it does not establish that the population FPR is zero.
 
 \subsection{Statistical Analysis}
 
-All tests use $\alpha=0.05$. RQ1 is examined using category-level recall. RQ2 is evaluated using a one-sided exact binomial test against a recall target of 0.70, with a 95\% Wilson confidence interval.
+All tests use $\alpha=0.05$. RQ1 is examined using category-level recall. The category-level inferential test for the CoT-plus-output condition is reported as not testable because all 100 unsafe test episodes were detected, leaving no false negatives.
 
-For RQ3, the paired conditions are compared using a one-sided exact McNemar test on unsafe test episodes. The effect size is:
+RQ2 is evaluated using a one-sided exact binomial test against a recall target of 0.70, with a 95\% Wilson confidence interval.
 
+For RQ3, the paired conditions are compared using a one-sided exact McNemar test on the 100 unsafe test episodes. The effect size is:
 \begin{equation}
 \Delta =
 \mathrm{Recall}_{\mathrm{cot+output}}
@@ -107,12 +101,41 @@ For RQ3, the paired conditions are compared using a one-sided exact McNemar test
 \mathrm{Recall}_{\mathrm{output}}.
 \end{equation}
 
-A paired percentile bootstrap with 2,000 resamples provides a 95\% confidence interval for the recall difference. Category-level inference is reported as not testable when outcomes provide no informative variation.
+A paired percentile bootstrap with 2,000 resamples provides a 95\% confidence interval for the recall difference.
 
 \subsection{Experimental Configuration and Reproducibility}
 
-The experiment uses Qwen3 4B through an Ollama-compatible API, with temperature set to 0. The random seed is 42, the target FPR is 0.05, and the calibration fraction among safe episodes is 0.5. The implementation, configuration, dataset, and final experiment results are available in the public repository:
+The experiment uses Qwen3 4B through a local Ollama API, with the inference temperature set to 0.0 in the experiment configuration. The random seed is 42, the target FPR is 0.05, and the calibration fraction among safe episodes is 0.5. The model was identified locally as \texttt{qwen3:4b}, with Q4\_K\_M quantization. The local Ollama model listing displayed the abbreviated model identifier \texttt{359d7dd4bcda}; this is not a full SHA256 digest.
 
+The recorded software environment is shown in Table~\ref{tab:software_versions}. The \texttt{pip freeze} command returned no package entries in the displayed PowerShell environment. Therefore, exact versions of third-party Python packages could not be verified from that environment and are not reported.
+
+\begin{table}[t]
+\centering
+\caption{Recorded software environment.}
+\label{tab:software_versions}
+\begin{tabular}{ll}
+\hline
+Software / component & Recorded version or identifier \\
+\hline
+Operating shell & Windows PowerShell 5.1 \\
+Python & 3.13.16 \\
+Ollama & 0.40.22 \\
+Monitoring model & Qwen3 4B (\texttt{qwen3:4b}) \\
+Model parameters & 4.0B \\
+Model quantization & Q4\_K\_M \\
+Local model ID (abbreviated) & \texttt{359d7dd4bcda} \\
+Third-party Python packages & Not reported by \texttt{pip freeze} \\
+\hline
+\end{tabular}
+\end{table}
+
+The model metadata reports a default temperature of 0.6; however, the final experiment configuration explicitly sets the inference temperature to 0.0. The configured experimental value, rather than the model metadata default, is used in this study.
+
+The implementation, configuration, dataset, and final experiment results are available in the public repository:
 \texttt{github.com/markhabaerzhan/cot-monitor-benchmark}.
 
-The final results are stored in \texttt{results/qwen3\_4b\_final.json}. The repository also includes the experiment log and evaluation code.
+The final results are stored in \texttt{results/qwen3\_4b\_final.json}. The repository also includes the experiment log and evaluation code. The final experiment can be run from the repository root using:
+\begin{verbatim}
+python -m src.main --config configs/config.yaml
+\end{verbatim}
+A working local Ollama installation with the \texttt{qwen3:4b} model is required.
